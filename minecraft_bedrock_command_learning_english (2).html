@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Minecraft Bedrock Command Learning App</title>
+<style>
+:root{color-scheme:dark;--bg:#101b24;--panel:#1b2b37;--line:#3a5363;--muted:#b9c9d2;--green:#21885e;--red:#713737;--blue:#315c78}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f2f6f8;font-family:system-ui,sans-serif}header{text-align:center;padding:25px 15px;background:#0b131a;border-bottom:1px solid var(--line)}h1{font-size:clamp(22px,4vw,32px);margin:0 0 7px}header p,.muted{color:var(--muted)}main{max-width:1050px;margin:auto;padding:18px;display:grid;gap:15px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:18px}h2{font-size:20px;margin:0 0 14px}.row,.tabs,.actions,.categories{display:flex;flex-wrap:wrap;gap:9px;align-items:center}button{border:0;border-radius:9px;padding:11px 15px;background:var(--blue);color:white;font-weight:700;cursor:pointer}button:hover{filter:brightness(1.15)}button:disabled{opacity:.5;cursor:default}.active{background:var(--green)}.categories button{flex:1 1 175px;text-align:left}.categories small{display:block;font-weight:400;color:#d5e4eb;margin-top:4px}.switch{display:flex;gap:10px;align-items:center;background:#13212b;padding:10px 12px;border-radius:10px}.switch input{width:20px;height:20px;accent-color:#32b879}.hidden{display:none!important}.code{font:15px/1.8 ui-monospace,Consolas,monospace;background:#0b141b;border:1px solid var(--line);padding:14px;border-radius:10px;overflow-wrap:anywhere}.blank{width:110px;max-width:30vw;background:#1d3b4c;border:1px solid #77bce9;border-radius:5px;color:white;font:inherit;padding:3px 6px}.choiceList{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:9px;margin-top:12px}.choiceList button{text-align:left;min-height:48px;background:#28485d}.choiceList button.selected{outline:2px solid #72b7e8;background:#315c78}.choiceList button:disabled{opacity:1}.choiceList button.correct{background:#18583e}.choiceList button.wrong{background:#713737}.meaning{background:#142631;border-left:4px solid #72b7e8;border-radius:8px;padding:12px;line-height:1.7;margin-top:12px}textarea{width:100%;min-height:110px;background:#0b141b;color:white;border:1px solid var(--line);border-radius:10px;padding:12px;font:15px ui-monospace,Consolas,monospace}.feedback{padding:13px;border-radius:10px;margin-top:12px;line-height:1.7}.ok{background:#153b2c;border:1px solid #2c8a61}.ng{background:#452626;border:1px solid #a95050}.warn{background:#40371e;border:1px solid #927936}.pill{display:inline-block;background:#304958;border-radius:30px;padding:5px 10px;font-size:12px;margin:0 5px 10px 0}.small{font-size:13px}.explain{line-height:1.7;color:#d8e4e9}footer{text-align:center;color:var(--muted);padding:5px 15px 25px;font-size:12px}
+</style>
+</head>
+<body>
+<header><h1>⛏ Minecraft Bedrock Command Learning</h1><p>Practice command syntax for Bedrock Edition!</p></header>
+<main>
+<section class="panel">
+ <div class="row" style="justify-content:space-between"><h2>Learning Mode</h2>
+ <label class="switch"><input type="checkbox" id="executionMode"><span><b>Separate In-Game Testing</b><br><span id="modeLabel" class="small muted">OFF: Syntax check only</span></span></label></div>
+ <p class="small muted">This app does not connect to Minecraft. Even when this option is ON, it cannot check results in the game. It shows syntax checks separately from in-game testing.</p>
+ <div class="tabs"><button id="quizTab" class="active">Quiz</button><button id="freeTab">Free Practice</button></div>
+</section>
+<section class="panel" id="quizSection">
+ <h2>Quiz：構文の種類を選択</h2>
+ <label class="switch" style="margin-bottom:12px;width:max-content;max-width:100%">
+  <input type="checkbox" id="answerMode">
+  <span><b>Answer Type</b><br><span id="answerModeLabel" class="small muted">OFF: Type your answer / ON: Choose from 3 answers</span></span>
+ </label>
+ <div id="categories" class="categories"></div>
+ <div id="quizArea" class="hidden">
+  <div><span id="qCategory" class="pill"></span><span id="qCount" class="pill"></span><span class="pill">ランダム出題</span></div>
+  <p id="qPrompt" class="explain">Enter the missing text.</p>
+  <div id="qCommand" class="code"></div>
+  <div id="answerChoices" class="choiceList hidden"></div>
+  <div class="meaning"><b>Command Meaning</b><div id="qMeaning"></div></div>
+  <div class="actions" style="margin-top:14px"><button id="checkAnswer">Check Answer</button><button id="nextQuestion">Next Question</button></div>
+  <div id="quizFeedback" aria-live="polite"></div>
+ </div>
+</section>
+<section class="panel hidden" id="freeSection">
+ <h2>Free Practice：自由にコマンドを入力</h2>
+ <p class="small muted">例：/give @p diamond 1</p>
+ <textarea id="freeCommand" spellcheck="false" placeholder="Enter a Bedrock Edition command here"></textarea>
+ <div class="actions" style="margin-top:12px"><button id="analyzeCommand">Check Syntax</button><button id="clearCommand">Clear</button></div>
+ <div id="freeResult" aria-live="polite"></div>
+</section>
+</main><footer>This is a simple learning tool for Bedrock Edition. Available syntax may vary depending on your Minecraft version and settings.</footer>
+<script>
+const groups=[
+{cat:"say",desc:"Show a message",items:[
+["/say Hello","Hello","ワールド内にShow a messageします。","The message you want to show."]]},
+{cat:"time",desc:"Change or check the time",items:[
+["/time set day","day","Sets the world time to day.","This sets the time to day."]]},
+{cat:"weather",desc:"Change the weather",items:[
+["/weather clear","clear","Makes the weather clear.","This sets the weather to clear."]]},
+{cat:"difficulty",desc:"Change the difficulty",items:[
+["/difficulty normal","normal","Changes the difficulty to normal.","This sets the difficulty."]]},
+{cat:"tp",desc:"Teleport",items:[
+["/tp @p 0 64 0","@p","Teleports the nearest player to the given coordinates.","This selector chooses the target."]]},
+{cat:"Game Mode",desc:"gamemode",items:[
+["/gamemode survival @s","survival","Changes the command user to Survival mode.","This sets the game mode to Survival."]]},
+{cat:"spawnpoint",desc:"Player Respawn Point",items:[
+["/spawnpoint @p 0 64 0","@p","最も近いPlayer Respawn Pointを設定します。","This selector chooses the target."]]},
+{cat:"setworldspawn",desc:"World Spawn Point",items:[
+["/setworldspawn 0 64 0","0","World Spawn Pointを指定します。","This is the X coordinate."]]},
+{cat:"give",desc:"Give an Item",items:[
+["/give @p diamond 1","diamond","Gives one diamond to the nearest player.","This is the item ID."]]},
+{cat:"clear",desc:"Remove Items",items:[
+["/clear @s","@s","コマンド実行者のインベントリからRemove Itemsします。","This means the player who ran the command."]]},
+{cat:"effect",desc:"Status Effect",items:[
+["/effect @p speed 30 1","speed","Gives the nearest player a Speed effect for 30 seconds.","This is the effect ID."]]},
+{cat:"summon",desc:"Summon an Entity",items:[
+["/summon zombie ~ ~1 ~","zombie","Summons a zombie one block above the command position.","This is the ID of the entity to summon."]]},
+{cat:"kill",desc:"Eliminate a Target",items:[
+["/kill @e[type=zombie]","@e[type=zombie]","Eliminates all zombies.","This selector chooses the target."]]},
+{cat:"setblock",desc:"Place a Block",items:[
+["/setblock 0 64 0 stone","stone","Places stone at the given coordinates.","This is the block ID."]]},
+{cat:"fill",desc:"Fill an Area with Blocks",items:[
+["/fill 0 60 0 5 65 5 glass","glass","Fills the selected area with glass.","This is the block ID."]]},
+{cat:"tag",desc:"Add, Remove, or Check Tags",items:[
+["/tag @p add red","add","Adds the red tag to the nearest player.","This action adds a tag."],
+["/tag @a remove red","remove","Removes the red tag from all players.","This action removes a tag."]]},
+{cat:"Selectors",desc:"@a, @p, @r, @e, @s",items:[
+["/tp @a 0 64 0","@a","Teleports all players to the given coordinates.","全プレイヤーを表すSelectorsです。"],
+["/tp @p 0 64 0","@p","Teleports the nearest player to the given coordinates.","最も近いプレイヤーを表すSelectorsです。"],
+["/tp @r 0 64 0","@r","Teleports a random player to the given coordinates.","ランダムなプレイヤーを表すSelectorsです。"],
+["/tp @s 0 64 0","@s","Teleports the command user to the given coordinates.","コマンド実行者を表すSelectorsです。"]]},
+{cat:"hasitem",desc:"Choose Targets by Their Items",items:[
+["/tp @a[hasitem={item=diamond}] 0 64 0","hasitem","ダイヤモンドを持っているプレイヤーをTeleportさせます。","This part checks which items a player has."],
+["/tag @a[hasitem={item=apple,quantity=1..}] add apple_user","quantity=1..","Adds a tag to players who have at least one apple.","This means one or more items."]]},
+{cat:"Game Rules",desc:"gamerule",items:[
+["/gamerule keepinventory true","keepinventory","Keeps the inventory after a player dies.","インベントリ保持のGame Rules名です。"],
+["/gamerule mobgriefing false","false","Stops mobs from breaking blocks.","This value turns the setting off."]]},
+{cat:"Scoreboard",desc:"Manage objectives and scores",items:[
+["/scoreboard objectives add point dummy","dummy","Creates a dummy objective named point.","This objective type lets you set scores by hand."],
+["/scoreboard players add @p point 1","add","Adds 1 to the nearest player’s point score.","This action adds to a score."]]},
+{cat:"execute",desc:"Set Conditions and Execution Position",items:[
+["/execute as @a at @s run say Hello","run","全プレイヤーそれぞれを実行者・実行位置としてShow a messageします。","This word runs the command that follows it."],
+["/execute if entity @e[type=zombie] run say There is a zombie","if","ゾンビがいる場合にShow a messageします。","This word runs a command when a condition is true."]]},
+{cat:"title",desc:"Show Titles and Subtitles",items:[
+["/title @a title Game Start","title","Shows a title in the center of every player’s screen.","This format shows a large title."],
+["/title @p actionbar Get ready","actionbar","Shows a message at the bottom of the nearest player’s screen.","This format shows a message at the bottom of the screen."]]}
+];
+const $=id=>document.getElementById(id);let pool=[],index=0,current=null,score=0;
+function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function startQuiz(cat){let all=[];groups.forEach(g=>g.items.forEach(q=>all.push({category:g.cat,cmd:q[0],answer:q[1],meaning:q[2],hint:q[3]})));if(cat!==-1)all=all.filter(q=>q.category===groups[cat].cat);pool=shuffle(all);index=0;score=0;$("quizArea").classList.remove("hidden");showQuestion()}
+let selectedChoice=null;
+function renderAnswer(){
+ if(!current)return;
+ const tokens=current.cmd.split(" "),doneIndex=tokens.indexOf(current.answer);
+ let mode=$("answerMode").checked;
+ $("qCommand").innerHTML=tokens.map((t,i)=>i===doneIndex?'<span id="answerSlot" class="blank" style="display:inline-block;min-width:100px;text-align:center">'+(mode?(selectedChoice===null?"Choose an answer":esc(selectedChoice)):'Type your answer')+'</span>':esc(t)).join(" ");
+ if(mode){
+  let allAnswers=[...new Set(groups.flatMap(g=>g.items.map(q=>q[1])))].filter(a=>a!==current.answer);
+  let options=shuffle([current.answer,...shuffle(allAnswers).slice(0,2)]);
+  $("answerChoices").innerHTML=options.map(opt=>'<button type="button" data-answer="'+esc(opt)+'" class="'+(selectedChoice===opt?'selected':'')+'">'+esc(opt)+'</button>').join("");
+  $("answerChoices").classList.remove("hidden");
+  $("answerChoices").querySelectorAll("button").forEach(b=>b.onclick=()=>{
+   if($("checkAnswer").disabled)return;
+   selectedChoice=b.dataset.answer;
+   $("answerSlot").textContent=selectedChoice;
+   $("answerChoices").querySelectorAll("button").forEach(x=>x.classList.toggle("selected",x.dataset.answer===selectedChoice));
+  });
+ }else{
+  $("answerChoices").innerHTML="";
+  $("answerChoices").classList.add("hidden");
+  $("qCommand").innerHTML=tokens.map((t,i)=>i===doneIndex?'<input id="answerInput" class="blank" type="text" autocomplete="off" aria-label="空欄">':esc(t)).join(" ");
+ }
+}
+function showQuestion(){
+ if(index>=pool.length){
+  $("qCategory").textContent="結果";$("qCount").textContent="終了";$("qPrompt").textContent=`Quiz complete! ${score} / ${pool.length} 問正解`;
+  $("qCommand").textContent="Well done!";$("qMeaning").textContent="Choose another type to try the questions in a new order.";
+  $("quizFeedback").innerHTML="";$("answerChoices").innerHTML="";$("answerChoices").classList.add("hidden");$("checkAnswer").disabled=true;return
+ }
+ current=pool[index];selectedChoice=null;
+ $("qCategory").textContent=current.category;$("qCount").textContent=(index+1)+" / "+pool.length+" 問";
+ $("qPrompt").textContent="Type the missing text.";
+ $("qMeaning").textContent=current.meaning;$("quizFeedback").innerHTML="";$("checkAnswer").disabled=false;
+ renderAnswer();
+ $("nextQuestion").textContent=index===pool.length-1?"See Results":"Next Question";
+}
+groups.forEach((g,i)=>{let b=document.createElement("button");b.innerHTML=esc(g.cat)+"<small>"+esc(g.desc)+"</small>";b.onclick=()=>startQuiz(i);$("categories").appendChild(b)});
+let mix=document.createElement("button");mix.className="active";mix.innerHTML='Mixed<small>Random questions from all types</small>';mix.onclick=()=>startQuiz(-1);$("categories").appendChild(mix);
+$("checkAnswer").onclick=()=>{
+ if(!current)return;
+ let v=$("answerMode").checked?selectedChoice:$("answerInput")?.value.trim();
+ if(v===undefined||v===null||v===""){ $("quizFeedback").innerHTML='<div class="feedback warn">回答を入力またはChoose an answer。</div>';return }
+ let ok=v.toLowerCase()===current.answer.toLowerCase();
+ if(ok){score++;$("quizFeedback").innerHTML='<div class="feedback ok">Correct! '+esc(current.answer)+'<br>'+esc(current.hint)+'</div>'}
+ else{$("quizFeedback").innerHTML='<div class="feedback ng">Not quite. The correct answer is <b>'+esc(current.answer)+'</b> です。<br>'+esc(current.hint)+'</div>'}
+ $("checkAnswer").disabled=true;
+ $("answerChoices").querySelectorAll("button").forEach(b=>{b.disabled=true;if(b.dataset.answer===current.answer)b.classList.add("correct");else if(b.dataset.answer===v)b.classList.add("wrong")});
+};
+$("nextQuestion").onclick=()=>{if(index<pool.length){index++;showQuestion()}};
+$("answerMode").onchange=()=>{
+ $("answerModeLabel").textContent=$("answerMode").checked?"ON: Choose from 3 answers":"OFF: Type your answer";
+ if(current&&index<pool.length){selectedChoice=null;$("quizFeedback").innerHTML="";$("checkAnswer").disabled=false;renderAnswer()}
+};
+$("quizTab").onclick=()=>{$("quizSection").classList.remove("hidden");$("freeSection").classList.add("hidden");$("quizTab").classList.add("active");$("freeTab").classList.remove("active")};
+$("freeTab").onclick=()=>{$("freeSection").classList.remove("hidden");$("quizSection").classList.add("hidden");$("freeTab").classList.add("active");$("quizTab").classList.remove("active")};
+$("executionMode").onchange=e=>$("modeLabel").textContent=e.target.checked?"ON: Show syntax checks and in-game testing separately":"OFF: Syntax check only";
+$("clearCommand").onclick=()=>{$("freeCommand").value="";$("freeResult").innerHTML=""};
+
+const defs={
+say:["/say <メッセージ>","メッセージをワールド内に表示します。",2],
+me:["/me <アクション>","実行者の動作Show a messageします。",2],
+give:["/give <対象> <アイテム> [個数]","対象にアイテムを与えます。",3],
+clear:["/clear <対象> [アイテム] [最大個数]","対象のインベントリからRemove Itemsします。",2],
+tp:["/tp <対象> <x> <y> <z>","対象を指定座標へTeleportさせます。",3],
+teleport:["/teleport <対象> <x> <y> <z>","対象を指定座標へTeleportさせます。",3],
+gamemode:["/gamemode <survival|creative|adventure|spectator> [対象]","対象のGame Modeを変更します。",2],
+effect:["/effect <対象> <効果> [秒数] [増幅値]","対象にStatus Effectを付与・解除します。",3],
+summon:["/summon <エンティティ> [位置]","指定したSummon an Entityします。",2],
+kill:["/kill [対象]","指定した対象を倒します。",1],
+tag:["/tag <対象> <add|remove|list> [タグ名]","対象のタグを追加・削除・一覧表示します。",3],
+title:["/title <対象> <title|subtitle|actionbar|clear|reset> [文字]","対象の画面にタイトルなどを表示します。",3],
+time:["/time <set|add|query> <値>","ワールドのChange or check the timeします。",3],
+weather:["/weather <clear|rain|thunder> [時間]","ワールドのChange the weatherします。",2],
+setblock:["/setblock <x> <y> <z> <ブロック>","指定座標にPlace a Blockします。",5],
+fill:["/fill <始点x y z> <終点x y z> <ブロック>","指定範囲をブロックで埋めます。",8],
+scoreboard:["/scoreboard objectives|players ...","ScoreboardのManage objectives and scoresします。",3],
+execute:["/execute <as|at|positioned|if|unless|run> ...","実行者・位置・条件を指定して別のコマンドを実行します。",3],
+gamerule:["/gamerule <ルール名> [値]","ワールドのGame Rulesを変更・確認します。",2],
+difficulty:["/difficulty <peaceful|easy|normal|hard>","ワールドのChange the difficultyします。",2],
+spawnpoint:["/spawnpoint <対象> [x y z]","対象のリスポーン地点を設定します。",2],
+setworldspawn:["/setworldspawn [x y z]","World Spawn Pointを設定します。",1],
+playsound:["/playsound <音> [対象] [位置]","指定した音を再生します。",2],
+stopsound:["/stopsound <対象> [音]","対象の音の再生を停止します。",2],
+particle:["/particle <パーティクル> [位置]","指定位置にパーティクルを表示します。",2]
+};
+function selector(s){return /^@(?:a|p|r|e|s)(?:\[[^\]]*\])?$/.test(s)}
+function coord(s){return /^(?:~-?(?:\d+(?:\.\d*)?|\.\d+)?|\^-?(?:\d+(?:\.\d*)?|\.\d+)?|-?(?:\d+(?:\.\d*)?|\.\d+))$/.test(s)}
+function check(cmd){
+ let t=cmd.trim().replace(/^\/+/,"").split(/\s+/),root=t[0];if(!root)return {ok:false,msg:"コマンドを入力してください。",meaning:""};
+ if(!defs[root])return {ok:null,msg:"This simple checker cannot fully check the command “"+esc(root)+"”. Please compare it with the Bedrock Edition command list.",meaning:"The meaning cannot be checked with confidence."};
+ let d=defs[root],errors=[];
+ if(t.length<d[2])errors.push("There may not be enough arguments. Basic form: "+esc(d[0]));
+ if(["give","clear","tp","teleport","gamemode","effect","kill","tag","title","spawnpoint"].includes(root)&&t[1]?.startsWith("@")&&!selector(t[1]))errors.push("Please check the target “"+esc(t[1])+"”. Use a selector such as @a, @p, @r, @e, or @s.");
+ if(root==="gamemode"&&!["survival","creative","adventure","spectator","s","c","a"].includes(t[1]))errors.push("Game Modeは survival / creative / adventure / spectator などを指定します。");
+ if(root==="weather"&&!["clear","rain","thunder"].includes(t[1]))errors.push("For weather, use clear, rain, or thunder.");
+ if(root==="time"&&!["set","add","query"].includes(t[1]))errors.push("After time, use set, add, or query.");
+ if(root==="tag"&&!["add","remove","list"].includes(t[2]))errors.push("For tag actions, use add, remove, or list.");
+ if(root==="execute"&&!["as","at","positioned","if","unless","align","anchored","facing","rotated","in","run"].includes(t[1]))errors.push("execute の次のCheck Syntaxしてください。");
+ if(root==="setblock"&&t.slice(1,4).some(x=>!coord(x)))errors.push("For setblock coordinates, use numbers, ~, or ^.");
+ if(root==="fill"&&t.slice(1,7).some(x=>!coord(x)))errors.push("The first six values in fill are the coordinates of two points.");
+ if(root==="scoreboard"&&!["objectives","players"].includes(t[1]))errors.push("After scoreboard, use objectives or players.");
+ if(root==="scoreboard"&&t[1]==="objectives"&&!["list","add","remove","setdisplay"].includes(t[2]))errors.push("For objectives, use list, add, remove, or setdisplay.");
+ if(root==="scoreboard"&&t[1]==="players"&&!["list","set","add","remove","reset","operation"].includes(t[2]))errors.push("Please check the players action.");
+ return {ok:!errors.length,msg:errors.length?errors.join("<br>"):"No major problems were found in the basic syntax.<br>基本形："+esc(d[0])+"<br><small>This checker cannot check every detail, such as item IDs, effect names, permissions, or version differences.</small>",meaning:d[1]};
+}
+$("analyzeCommand").onclick=()=>{let r=check($("freeCommand").value);let mode=$("executionMode").checked;let cls=r.ok===true?"ok":r.ok===false?"ng":"warn";let heading=r.ok===true?"The command may work":r.ok===false?"There may be a syntax error":"Cannot check this command";$("freeResult").innerHTML='<div class="feedback '+cls+'"><b>'+heading+'</b><br>'+r.msg+'</div><div class="meaning"><b>Command Meaning</b><br>'+esc(r.meaning||"このCommand Meaningは簡易Cannot check this command。")+'</div>'+(mode?'<div class="feedback warn"><b>In-game test: </b>This app is not connected to Minecraft, so it cannot check whether the command works in the game. The result above is only a simple syntax check.</div>':'<div class="feedback warn">In-game test: OFF (syntax check only)</div>')};
+</script>
+</body></html>
